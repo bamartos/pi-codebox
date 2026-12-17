@@ -8,7 +8,7 @@
  * Click [copy] (fullscreen mode) or run `/copy-code [n]` (default: last block of the last reply).
  */
 import { copyToClipboard, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { Marked, Markdown, stripTerminalSequences, truncateToWidth, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
+import { Marked, Markdown, stripTerminalSequences, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 
 const BUTTON = /#(\d+) \[(?:copy|copied ✓)\]/;
 const lexer = new Marked();
@@ -30,10 +30,13 @@ function stateOf(md: any) {
   return s!;
 }
 
-function rule(width: number, left = "", right = ""): string {
-  const l = left ? `─ ${left} ` : "";
-  const r = right ? ` ${right} ─` : "";
-  return truncateToWidth(l + "─".repeat(Math.max(1, width - visibleWidth(l) - visibleWidth(r))) + r, width, "");
+/** `─ lang ──────── button ─`, with the button styled separately so it can stand out. */
+function rule(width: number, border: (s: string) => string, left = "", button = "", style = border): string {
+  const r = button ? ` ${button} ─` : "";
+  const max = width - visibleWidth(r) - 5; // room for "─ ", " " and a dash
+  const l = left ? `─ ${left.length > max ? left.slice(0, Math.max(0, max - 1)) + "…" : left} ` : "";
+  const line = border(l + "─".repeat(Math.max(1, width - visibleWidth(l) - visibleWidth(r))));
+  return button ? line + border(" ") + style(button) + border(" ─") : line;
 }
 
 export default function codebox(pi: ExtensionAPI) {
@@ -55,9 +58,9 @@ export default function codebox(pi: ExtensionAPI) {
     if (!n) n = s.blocks.push(token.text); // text changed by another transformer
     const body = theme.highlightCode?.(token.text, lang || undefined) ?? token.text.split("\n").map(theme.codeBlock);
     const lines = [
-      theme.codeBlockBorder(rule(width, lang, `#${n} ${s.copied.has(n) ? "[copied ✓]" : "[copy]"}`)),
+      rule(width, theme.codeBlockBorder, lang, `#${n} ${s.copied.has(n) ? "[copied ✓]" : "[copy]"}`, theme.link),
       ...body.flatMap((l: string) => wrapTextWithAnsi(l, width - 2).map((w) => "  " + w)),
-      theme.codeBlockBorder(rule(width)),
+      rule(width, theme.codeBlockBorder),
     ];
     if (next && next !== "space") lines.push("");
     return lines;
