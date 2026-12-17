@@ -26,7 +26,7 @@ pi -e /path/to/pi-codebox/extensions/codebox.ts
 - **Click `[copy]`** on any code block. It turns into `[copied ✓]`. Requires Pi's fullscreen mode (the default `tuiMode`).
 - **`/copy-code [n]`** copies block `n` from the last assistant reply, or the last block if `n` is omitted. Works in any TUI mode.
 
-The copied text is the raw code: original newlines and indentation, without the box, the indent, or the line breaks added by wrapping. Tabs are copied as 3 spaces, as Pi displays them.
+The copied text is the raw code: original newlines, indentation and tabs (so Makefiles and `<<-` heredocs work), without the box, the indent, or the line breaks added by wrapping.
 
 ## Notes
 

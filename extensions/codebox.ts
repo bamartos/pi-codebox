@@ -13,20 +13,29 @@ import { Marked, Markdown, stripTerminalSequences, visibleWidth, wrapTextWithAns
 const BUTTON = /#(\d+) \[(?:copy|copied ✓)\]/;
 const lexer = new Marked();
 
-/** Code blocks of a markdown string in document order, tabs expanded like Pi renders them. */
-function codeBlocks(markdown: string): string[] {
+function lex(markdown: string): string[] {
   const out: string[] = [];
-  lexer.walkTokens(lexer.lexer(markdown.replace(/\t/g, "   ")), (t) => {
+  lexer.walkTokens(lexer.lexer(markdown), (t) => {
     if (t.type === "code") out.push(t.text);
   });
   return out;
 }
 
+/**
+ * Code blocks in document order. `shown` matches what Pi renders (it expands tabs to 3 spaces before parsing);
+ * `raw` is the exact source text we copy. If tabs change how the markdown parses, fall back to `shown`.
+ */
+function codeBlocks(markdown: string) {
+  const shown = lex(markdown.replace(/\t/g, "   "));
+  const raw = lex(markdown);
+  return { shown, raw: raw.length === shown.length ? raw : [...shown] };
+}
+
 /** Per Markdown component: its code blocks and which ones were copied. */
-const states = new WeakMap<object, { text: string; blocks: string[]; copied: Set<number> }>();
+const states = new WeakMap<object, { text: string; shown: string[]; raw: string[]; copied: Set<number> }>();
 function stateOf(md: any) {
   let s = states.get(md);
-  if (s?.text !== md.text) states.set(md, (s = { text: md.text, blocks: codeBlocks(md.text ?? ""), copied: s?.copied ?? new Set() }));
+  if (s?.text !== md.text) states.set(md, (s = { text: md.text, ...codeBlocks(md.text ?? ""), copied: s?.copied ?? new Set() }));
   return s!;
 }
 
@@ -54,8 +63,8 @@ export default function codebox(pi: ExtensionAPI) {
     const theme = this.theme;
     const lang = String(token.lang ?? "").split(/\s+/)[0];
     const s = stateOf(this);
-    let n = s.blocks.indexOf(token.text) + 1;
-    if (!n) n = s.blocks.push(token.text); // text changed by another transformer
+    let n = s.shown.indexOf(token.text) + 1;
+    if (!n) n = (s.raw.push(token.text), s.shown.push(token.text)); // text changed by another transformer
     const body = theme.highlightCode?.(token.text, lang || undefined) ?? token.text.split("\n").map(theme.codeBlock);
     const lines = [
       rule(width, theme.codeBlockBorder, lang, `#${n} ${s.copied.has(n) ? "[copied ✓]" : "[copy]"}`, theme.link),
@@ -75,10 +84,10 @@ export default function codebox(pi: ExtensionAPI) {
     if (e.x < start || e.x >= start + visibleWidth(m[0])) return;
     const s = stateOf(this);
     const n = Number(m[1]);
-    if (s.blocks[n - 1] === undefined) return;
+    if (s.raw[n - 1] === undefined) return;
     s.copied.add(n);
     this.invalidate();
-    copyToClipboard(s.blocks[n - 1]).catch(() => { s.copied.delete(n); this.invalidate(); });
+    copyToClipboard(s.raw[n - 1]).catch(() => { s.copied.delete(n); this.invalidate(); });
     return { handled: true };
   };
 
@@ -90,7 +99,7 @@ export default function codebox(pi: ExtensionAPI) {
       const msg: any = ctx.sessionManager.getBranch().findLast((e: any) =>
         e.type === "message" && e.message.role === "assistant" && e.message.content.some((p: any) => p.type === "text" && p.text.trim()));
       const text = msg?.message.content.filter((p: any) => p.type === "text").map((p: any) => p.text).join("\n\n") ?? "";
-      const blocks = codeBlocks(text);
+      const blocks = codeBlocks(text).raw;
       const n = args.trim() ? Number(args) : blocks.length;
       if (!blocks[n - 1]) return ctx.ui.notify(blocks.length ? `Pick 1–${blocks.length}` : "No code blocks in the last reply", "warning");
       await copyToClipboard(blocks[n - 1]);
