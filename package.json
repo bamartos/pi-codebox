@@ -1,0 +1,32 @@
+{
+  "name": "pi-codebox",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Minimal Pi extension that frames code blocks and adds a one-click [copy] button: no indents, no wrapped line breaks, just the exact code.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bamartos/pi-codebox.git"
+  },
+  "homepage": "https://github.com/bamartos/pi-codebox#readme",
+  "keywords": [
+    "pi-package",
+    "pi-extension",
+    "pi-coding-agent",
+    "tui",
+    "code-block",
+    "copy-to-clipboard"
+  ],
+  "files": [
+    "extensions"
+  ],
+  "pi": {
+    "extensions": [
+      "./extensions/codebox.ts"
+    ]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*"
+  }
+}
