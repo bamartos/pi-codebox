@@ -18,7 +18,8 @@
     "copy-to-clipboard"
   ],
   "files": [
-    "extensions"
+    "extensions",
+    "CHANGELOG.md"
   ],
   "pi": {
     "extensions": [

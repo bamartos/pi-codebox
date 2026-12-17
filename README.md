@@ -12,6 +12,8 @@ Minimal [Pi](https://pi.dev) extension that frames code blocks and adds a one-cl
 ## Install
 
 ```bash
+pi install npm:pi-codebox
+# or from GitHub
 pi install git:github.com/bamartos/pi-codebox
 ```
 
@@ -33,6 +35,7 @@ The copied text is the raw code: original newlines, indentation and tabs (so Mak
 - Code blocks have no side borders, so drag-selecting still works.
 - Pi has no public hook for code-block rendering, so this patches the private `Markdown.prototype.renderToken`. A Pi update may break it.
 - Use one code-block renderer extension at a time.
+- Tested with Pi 1.10.0.
 
 ## License
 
